@@ -25,4 +25,11 @@ class BlogPost(models.Model):
     download_attachment = fields.Many2one('ir.attachment', string='Download Attachment',
                                           domain="[('public', '=', True)]")
 
+    def _compute_website_url(self):
+        super()._compute_website_url()
+        for blog_post in self:
+            if blog_post.id:
+                blog_post.website_url = "/resources/%s/%s" % (
+                    self.env['ir.http']._slug(blog_post.blog_id), self.env['ir.http']._slug(blog_post))
+
     erp_image = fields.Binary(string='Image', help="The image to display in the blog post. Only used when the style is set to 'publication' or 'download'.")
