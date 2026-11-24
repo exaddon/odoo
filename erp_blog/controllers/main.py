@@ -11,14 +11,8 @@ from odoo.addons.website.controllers.main import QueryURL
 class BlogInherit(WebsiteBlog):
 
     @http.route([
-        '''/resources/<model("blog.blog"):blog>/<model("blog.post", "[('blog_id','=',blog.id)]"):blog_post>''',
-    ], type='http', auth="public", website=True, sitemap=True)
-    def erp_blog_post(self, blog, blog_post, tag_id=None, page=1, enable_editor=None, **post):
-        return super().blog_post(blog, blog_post, tag_id=None, page=1, enable_editor=None, **post)
-
-    @http.route([
         '''/blog/<model("blog.blog"):blog>/<model("blog.post", "[('blog_id','=',blog.id)]"):blog_post>''',
-    ], type='http', auth="public", website=True, sitemap=True)
+    ], type='http', auth="public", website=True, sitemap=False)
     def old_blog_post_erp(self, blog, blog_post, tag_id=None, page=1, enable_editor=None, **post):
         new_url = f"/resources/{blog.slug}/{blog_post.slug}"
         return request.redirect(new_url, code=301)
@@ -26,7 +20,7 @@ class BlogInherit(WebsiteBlog):
     @http.route([
         '/blog/<path:subpath>',
         '/blog',
-    ], type='http', auth='public', website=True)
+    ], type='http', auth='public', website=True, sitemap=False)
     def blog_redirect(self, subpath=None, **kwargs):
 
         if not subpath:
@@ -80,3 +74,16 @@ class BlogInherit(WebsiteBlog):
                                       date_end=date_end, search=search)
 
         return request.render("website_blog.blog_post_short", values)
+
+    # Old /blog/<blog>/feed and /blog/<blog>/<post> URLs no longer match these
+    # routes, so they fall through to blog_redirect (301 -> /resources/...).
+    @http.route(['/resources/<model("blog.blog"):blog>/feed'],
+                type='http', auth="public", website=True, sitemap=True)
+    def blog_feed(self, blog, limit='15', **kwargs):
+        return super().blog_feed(blog, limit=limit, **kwargs)
+
+    @http.route([
+        '''/resources/<model("blog.blog"):blog>/<model("blog.post", "[('blog_id','=',blog.id)]"):blog_post>''',
+    ], type='http', auth="public", website=True, sitemap=True)
+    def blog_post(self, blog, blog_post, tag_id=None, page=1, enable_editor=None, **post):
+        return super().blog_post(blog, blog_post, tag_id=tag_id, page=page, enable_editor=enable_editor, **post)
