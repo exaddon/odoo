@@ -5,6 +5,11 @@ from odoo import http, tools
 from odoo.http import request
 from odoo.addons.website_blog.controllers.main import WebsiteBlog
 from odoo.addons.website.controllers.main import QueryURL
+try:  # Odoo 17
+    from odoo.addons.http_routing.models.ir_http import slug
+except ImportError:  # Odoo 18+: module-level slug() was replaced by ir.http._slug()
+    def slug(value):
+        return value.env['ir.http']._slug(value)
 
 
 class ResourcesQueryURL(QueryURL):
@@ -52,13 +57,13 @@ class BlogInherit(WebsiteBlog):
         Blog = request.env['blog.blog']
         if not blog:
             blog = Blog.search([('website_id', '=', request.website.id)], limit=1, order='sequence')
-            url = QueryURL('/resources/%s' % request.env['ir.http']._slug(blog), search=search, **opt)()
+            url = QueryURL('/resources/%s' % slug(blog), search=search, **opt)()
             return request.redirect(url, code=302)
 
         blogs = tools.lazy(lambda: Blog.search(request.website.website_domain(), order="sequence"))
 
         if not blog and len(blogs) == 1:
-            url = QueryURL('/resources/%s' % request.env['ir.http']._slug(blogs[0]), search=search, **opt)()
+            url = QueryURL('/resources/%s' % slug(blogs[0]), search=search, **opt)()
             return request.redirect(url, code=302)
 
         date_begin, date_end = opt.get('date_begin'), opt.get('date_end')

@@ -1,4 +1,9 @@
 from odoo import api, models, fields, _
+try:  # Odoo 17
+    from odoo.addons.http_routing.models.ir_http import slug
+except ImportError:  # Odoo 18+: module-level slug() was replaced by ir.http._slug()
+    def slug(value):
+        return value.env['ir.http']._slug(value)
 
 
 class Blog(models.Model):
@@ -31,6 +36,6 @@ class BlogPost(models.Model):
         for blog_post in self:
             if blog_post.id:
                 blog_post.website_url = "/resources/%s/%s" % (
-                    self.env['ir.http']._slug(blog_post.blog_id), self.env['ir.http']._slug(blog_post))
+                    slug(blog_post.blog_id), slug(blog_post))
 
     erp_image = fields.Binary(string='Image', help="The image to display in the blog post. Only used when the style is set to 'publication' or 'download'.")
