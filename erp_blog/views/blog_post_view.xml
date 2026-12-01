@@ -277,58 +277,10 @@
         </xpath>
     </template>
 
-    <!-- Core sub-templates hardcode /blog/... links: point them to /resources/... -->
+    <!-- /resources/<blog>: the post cover image links to /blog/<blog>/<post> in core -->
     <template id="post_cover_image_inherit" inherit_id="website_blog.post_cover_image">
-        <xpath expr="//a" position="attributes">
+        <xpath expr="//a[@t-attf-href='/blog/#{slug(blog_post.blog_id)}/#{slug(blog_post)}']" position="attributes">
             <attribute name="t-attf-href">/resources/#{slug(blog_post.blog_id)}/#{slug(blog_post)}</attribute>
-        </xpath>
-    </template>
-
-    <template id="post_teaser_inherit" inherit_id="website_blog.post_teaser">
-        <xpath expr="//a[contains(@t-attf-href, '/blog/')]" position="attributes">
-            <attribute name="t-attf-href">/resources/#{slug(blog_post.blog_id)}/#{slug(blog_post)}</attribute>
-        </xpath>
-    </template>
-
-    <template id="post_info_inherit" inherit_id="website_blog.post_info">
-        <xpath expr="//a[@t-attf-href='/blog/#{slug(blog_post.blog_id)}']" position="attributes">
-            <attribute name="t-attf-href">/resources/#{slug(blog_post.blog_id)}</attribute>
-        </xpath>
-    </template>
-
-    <template id="post_breadcrumbs_inherit" inherit_id="website_blog.post_breadcrumbs">
-        <xpath expr="//a[@href='/blog']" position="attributes">
-            <attribute name="href">/resources</attribute>
-        </xpath>
-    </template>
-
-    <template id="date_selector_inherit" inherit_id="website_blog.date_selector">
-        <xpath expr="//option[1]" position="attributes">
-            <attribute name="t-att-value">blog_url(date_begin=False, date_end=False) if blog else '/resources'</attribute>
-        </xpath>
-    </template>
-
-    <template id="blog_post_short_feed_inherit" inherit_id="website_blog.blog_post_short">
-        <xpath expr="//link[@title='Atom Feed']" position="attributes">
-            <attribute name="t-att-href">'/resources/%s/feed' % slug(blog)</attribute>
-        </xpath>
-    </template>
-
-    <template id="sidebar_follow_us_feed_inherit" inherit_id="website_blog.opt_sidebar_blog_index_follow_us">
-        <xpath expr="//a[@aria-label='RSS' or .//i[@aria-label='RSS']]" position="attributes">
-            <attribute name="t-att-href">'/resources/%s/feed' % slug(blog)</attribute>
-        </xpath>
-    </template>
-
-    <template id="read_next_inherit" inherit_id="website_blog.opt_blog_post_read_next">
-        <xpath expr="(//a[@t-att-title=&quot;'Read next' + next_post.name&quot;])[1]" position="attributes">
-            <attribute name="t-att-href">'/resources/' + slug(next_post.blog_id) + '/' + slug(next_post)</attribute>
-        </xpath>
-        <xpath expr="(//a[@t-att-title=&quot;'Read next' + next_post.name&quot;])[2]" position="attributes">
-            <attribute name="t-att-href">'/resources/' + slug(next_post.blog_id) + '/' + slug(next_post)</attribute>
-        </xpath>
-        <xpath expr="//a[@id='o_wblog_next_post_info']" position="attributes">
-            <attribute name="t-att-data-url">'/resources/' + slug(next_post.blog_id) + '/' + slug(next_post) + '?anim'</attribute>
         </xpath>
     </template>
 </odoo>
