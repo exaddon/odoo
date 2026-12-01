@@ -11,13 +11,6 @@ from odoo.addons.website.controllers.main import QueryURL
 class BlogInherit(WebsiteBlog):
 
     @http.route([
-        '''/blog/<model("blog.blog"):blog>/<model("blog.post", "[('blog_id','=',blog.id)]"):blog_post>''',
-    ], type='http', auth="public", website=True, sitemap=False)
-    def old_blog_post_erp(self, blog, blog_post, tag_id=None, page=1, enable_editor=None, **post):
-        new_url = f"/resources/{blog.slug}/{blog_post.slug}"
-        return request.redirect(new_url, code=301)
-
-    @http.route([
         '/blog/<path:subpath>',
         '/blog',
     ], type='http', auth='public', website=True, sitemap=False)
