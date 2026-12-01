@@ -4,8 +4,25 @@ from werkzeug.utils import redirect
 from odoo import http, tools
 from odoo.http import request
 from odoo.addons.website_blog.controllers.main import WebsiteBlog
-from odoo.addons.http_routing.models.ir_http import slug, unslug
 from odoo.addons.website.controllers.main import QueryURL
+
+
+class ResourcesQueryURL(QueryURL):
+    """QueryURL for blog pages served under /resources.
+
+    The stock QueryURL turns the 'blog' path arg into a '/blog/<slug>' segment,
+    which gives '/blog/...' (or '/resources/blog/...' with a prefix). Rewrite it
+    to '/resources/<slug>/...'.
+    """
+
+    def __init__(self, path_args=None, **args):
+        super().__init__('', path_args, **args)
+
+    def __call__(self, path=None, path_args=None, **kw):
+        url = super().__call__(path=path, path_args=path_args, **kw)
+        if url.startswith('/blog/'):
+            url = url[len('/blog'):]
+        return '/resources' + url
 
 
 class BlogInherit(WebsiteBlog):
@@ -35,13 +52,13 @@ class BlogInherit(WebsiteBlog):
         Blog = request.env['blog.blog']
         if not blog:
             blog = Blog.search([('website_id', '=', request.website.id)], limit=1, order='sequence')
-            url = QueryURL('/resources/%s' % slug(blog), search=search, **opt)()
+            url = QueryURL('/resources/%s' % request.env['ir.http']._slug(blog), search=search, **opt)()
             return request.redirect(url, code=302)
 
         blogs = tools.lazy(lambda: Blog.search(request.website.website_domain(), order="sequence"))
 
         if not blog and len(blogs) == 1:
-            url = QueryURL('/resources/%s' % slug(blogs[0]), search=search, **opt)()
+            url = QueryURL('/resources/%s' % request.env['ir.http']._slug(blogs[0]), search=search, **opt)()
             return request.redirect(url, code=302)
 
         date_begin, date_end = opt.get('date_begin'), opt.get('date_end')
@@ -50,7 +67,7 @@ class BlogInherit(WebsiteBlog):
             # redirect get tag-1,tag-2 -> get tag-1
             tags = tag.split(',')
             if len(tags) > 1:
-                url = QueryURL('' if blog else '/resources', ['blog', 'tag'], blog=blog, tag=tags[0],
+                url = ResourcesQueryURL(['blog', 'tag'], blog=blog, tag=tags[0],
                                date_begin=date_begin,
                                date_end=date_end, search=search)()
                 return request.redirect(url, code=302)
@@ -63,7 +80,7 @@ class BlogInherit(WebsiteBlog):
 
         if blog:
             values['main_object'] = blog
-        values['blog_url'] = QueryURL('/resources', ['blog', 'tag'], blog=blog, tag=tag, date_begin=date_begin,
+        values['blog_url'] = ResourcesQueryURL(['blog', 'tag'], blog=blog, tag=tag, date_begin=date_begin,
                                       date_end=date_end, search=search)
 
         return request.render("website_blog.blog_post_short", values)
@@ -79,4 +96,11 @@ class BlogInherit(WebsiteBlog):
         '''/resources/<model("blog.blog"):blog>/<model("blog.post", "[('blog_id','=',blog.id)]"):blog_post>''',
     ], type='http', auth="public", website=True, sitemap=True)
     def blog_post(self, blog, blog_post, tag_id=None, page=1, enable_editor=None, **post):
-        return super().blog_post(blog, blog_post, tag_id=tag_id, page=page, enable_editor=enable_editor, **post)
+        response = super().blog_post(blog, blog_post, tag_id=tag_id, page=page, enable_editor=enable_editor, **post)
+        qcontext = getattr(response, 'qcontext', None)
+        if qcontext and 'blog_url' in qcontext:
+            date_begin, date_end = post.get('date_begin'), post.get('date_end')
+            tag = qcontext.get('tag')
+            qcontext['blog_url'] = ResourcesQueryURL(['blog', 'tag'], blog=blog_post.blog_id, tag=tag,
+                                                     date_begin=date_begin, date_end=date_end)
+        return response
